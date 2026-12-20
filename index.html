@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Прокат · Бронирования — панель</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+
+  <header class="app-header">
+    <h1>Прокат · Бронирования</h1>
+    <p class="subtitle">Сравнение ноябрьских броней по трём точкам выдачи · импорт и расчёты выполняются локально</p>
+  </header>
+
+  <!-- Загрузка файла -->
+  <section class="card upload-card" id="uploadCard">
+    <div class="upload-row">
+      <div>
+        <h2>Файл выгрузки</h2>
+        <p class="muted" id="uploadHint">Выберите CSV с диска — данные не покидают ваш компьютер. Кодировка UTF-8, разделитель — запятая.</p>
+      </div>
+      <label class="btn btn-primary" for="fileInput">Выбрать CSV</label>
+      <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="upload-status is-idle" id="uploadStatus">Файл не выбран.</div>
+  </section>
+
+  <div class="notice notice-info hidden" id="notice"></div>
+
+  <!-- Фильтры -->
+  <section class="card filters-card is-disabled" id="filtersCard">
+    <div class="filters-head">
+      <h2>Фильтры</h2>
+      <button class="btn btn-ghost" id="resetFilters" disabled>Сбросить фильтры</button>
+    </div>
+    <div class="filters-grid">
+      <div class="filter-group">
+        <span class="filter-label">Период проката</span>
+        <div class="date-row">
+          <input type="date" id="dateFrom" disabled aria-label="Дата с">
+          <span class="dash">—</span>
+          <input type="date" id="dateTo" disabled aria-label="Дата по">
+        </div>
+        <span class="filter-note">обе даты входят в период; пустое поле = весь диапазон</span>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Точка выдачи</span>
+        <div class="chips" id="pointChips"></div>
+        <span class="filter-note">пусто = все точки</span>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Инвентарь</span>
+        <div class="chips" id="activityChips"></div>
+        <span class="filter-note">пусто = весь инвентарь</span>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">Статус</span>
+        <div class="chips" id="statusChips"></div>
+        <span class="filter-note">пусто = все статусы</span>
+      </div>
+    </div>
+    <div class="filter-footer">
+      <span class="count" id="selectionCount">—</span>
+      <span class="muted">все условия действуют одновременно</span>
+    </div>
+  </section>
+
+  <!-- Показатели -->
+  <section class="kpi-grid">
+    <article class="card kpi">
+      <span class="kpi-label">Брони в отборе</span>
+      <span class="kpi-value" id="kpiTotal">—</span>
+      <span class="kpi-note">все подходящие записи, включая отмены и ожидающие оплаты</span>
+    </article>
+    <article class="card kpi">
+      <span class="kpi-label">Брони с оплатой</span>
+      <span class="kpi-value" id="kpiPaid">—</span>
+      <span class="kpi-note">после возврата осталась положительная сумма</span>
+    </article>
+    <article class="card kpi kpi-accent">
+      <span class="kpi-label">Чистая выручка</span>
+      <span class="kpi-value" id="kpiNet">—</span>
+      <span class="kpi-note">сумма оплат минус возвраты по броням отбора</span>
+    </article>
+    <article class="card kpi">
+      <span class="kpi-label">Возвраты</span>
+      <span class="kpi-value" id="kpiRefunds">—</span>
+      <span class="kpi-note">сколько вернули по этим же броням</span>
+    </article>
+  </section>
+
+  <!-- График по дням -->
+  <section class="card chart-card">
+    <div class="card-head">
+      <h2>Чистая выручка по дням</h2>
+      <span class="muted">над столбцами — точная сумма за дату, ₽ · сб и вс выделены</span>
+    </div>
+    <div class="chart-wrap" id="chartWrap"></div>
+  </section>
+
+  <!-- Сравнение инвентаря -->
+  <section class="card">
+    <div class="card-head">
+      <h2>Сравнение инвентаря</h2>
+      <span class="muted">брони с оплатой и чистая выручка по каждому виду</span>
+    </div>
+    <div id="invWrap"></div>
+  </section>
+
+  <!-- Таблица броней -->
+  <section class="card table-card">
+    <div class="card-head">
+      <h2>Бронирования</h2>
+      <div class="pager">
+        <span class="muted" id="pageInfo">—</span>
+        <button id="prevPage" aria-label="Предыдущая страница" disabled>‹</button>
+        <button id="nextPage" aria-label="Следующая страница" disabled>›</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table" id="bookTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Номер</th>
+            <th>Дата</th>
+            <th>Точка</th>
+            <th>Инвентарь</th>
+            <th>Канал</th>
+            <th>Статус</th>
+            <th class="num">Кол-во</th>
+            <th class="num">Оплата</th>
+            <th class="num">Возврат</th>
+            <th class="num">Чистыми</th>
+            <th>Комментарий</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="table-msg" id="tableMsg"></div>
+    </div>
+  </section>
+
+  <!-- Скачать данные -->
+  <section class="card export-card">
+    <div class="card-head">
+      <h2>Скачать данные</h2>
+      <span class="muted">файлы строятся по текущему отбору — включая строки с других страниц таблицы</span>
+    </div>
+    <div class="export-grid">
+      <div class="export-item">
+        <button class="btn btn-soft" id="dlBookings" disabled>Брони</button>
+        <span class="export-file">bookings-selection.csv</span>
+        <span class="export-note">все столбцы и все строки отбора в исходном порядке — для сверки отдельных броней с администратором</span>
+      </div>
+      <div class="export-item">
+        <button class="btn btn-soft" id="dlDay" disabled>Выручка по дням</button>
+        <span class="export-file">revenue-by-day.csv</span>
+        <span class="export-note">по каждой дате проката: все брони, с оплатой, получено, возвращено, осталось — для еженедельной сводки</span>
+      </div>
+      <div class="export-item">
+        <button class="btn btn-soft" id="dlPointActivity" disabled>Точки и инвентарь</button>
+        <span class="export-file">revenue-by-point-and-activity.csv</span>
+        <span class="export-note">те же показатели по каждой паре точка × инвентарь из отбора — для сравнения загрузки точек и видов проката</span>
+      </div>
+      <div class="export-item">
+        <button class="btn btn-soft" id="dlRefunds" disabled>Возвраты</button>
+        <span class="export-file">refunds.csv</span>
+        <span class="export-note">полные записи отбора, где есть возврат: и полные, и частичные — для сверки с бухгалтерией</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer-note">Выгрузка обрабатывается в браузере: данные никуда не отправляются.</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

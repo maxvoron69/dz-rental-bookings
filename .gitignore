@@ -1,0 +1,6 @@
+# Рабочие артефакты инструментов (не часть проекта)
+.v2c/
+.video_agent/
+.mimosa/
+out/
+tmpwebapp-*.log
